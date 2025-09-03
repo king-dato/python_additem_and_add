@@ -1,0 +1,163 @@
+import tkinter as tk
+from tkinter import messagebox, filedialog
+
+# Function to add item
+def add_item():
+    item = entry_item.get()
+    try:
+        price = float(entry_price.get())
+    except ValueError:
+        messagebox.showerror("Invalid Input", "Please enter a valid number for price")
+        return
+
+    if item == "":
+        messagebox.showwarning("Empty Item", "Item name cannot be empty")
+        return
+
+    items.append((item, price))
+    items_list.insert(tk.END, f"{item} - {price:.2f}")
+    prices.append(price)
+
+    # Clear entries
+    entry_item.delete(0, tk.END)
+    entry_price.delete(0, tk.END)
+
+    update_total()
+    update_textbox()
+
+# Function to remove selected item
+def remove_item():
+    selected = items_list.curselection()
+    if not selected:
+        messagebox.showwarning("No Selection", "Please select an item to remove")
+        return
+
+    index = selected[0]
+    items_list.delete(index)
+    items.pop(index)
+    prices.pop(index)
+    update_total()
+    update_textbox()
+
+# Function to update total
+def update_total():
+    total = sum(prices)
+    label_total.config(text=f"Total: {total:.2f}")
+
+# Function to update text box
+def update_textbox():
+    shopping_text = "Your Shopping List:\n"
+    for item, price in items:
+        shopping_text += f"{item} - {price:.2f}\n"
+    shopping_text += f"\nTotal: {sum(prices):.2f}"
+
+    text_box.delete("1.0", tk.END)
+    text_box.insert(tk.END, shopping_text)
+
+# Function to copy list
+def copy_to_clipboard():
+    root.clipboard_clear()
+    root.clipboard_append(text_box.get("1.0", tk.END))
+    messagebox.showinfo("Copied", "Shopping list copied to clipboard!")
+
+# Function to save list to file
+def save_list():
+    if not items:
+        messagebox.showwarning("Empty List", "No items to save")
+        return
+
+    file_path = filedialog.asksaveasfilename(
+        defaultextension=".txt",
+        filetypes=[("Text Files", ".txt"), ("All Files", ".*")]
+    )
+    if not file_path:
+        return  # User canceled
+
+    try:
+        with open(file_path, "w") as f:
+            for item, price in items:
+                f.write(f"{item},{price}\n")
+        messagebox.showinfo("Saved", "Shopping list saved successfully!")
+    except Exception as e:
+        messagebox.showerror("Error", f"Failed to save file:\n{e}")
+
+# Function to load list from file
+def load_list():
+    global items, prices
+    file_path = filedialog.askopenfilename(
+        filetypes=[("Text Files", ".txt"), ("All Files", ".*")]
+    )
+    if not file_path:
+        return  # User canceled
+
+    try:
+        with open(file_path, "r") as f:
+            lines = f.readlines()
+
+        items.clear()
+        prices.clear()
+        items_list.delete(0, tk.END)
+
+        for line in lines:
+            if "," in line:
+                item, price = line.strip().split(",", 1)
+                try:
+                    price = float(price)
+                except ValueError:
+                    continue
+                items.append((item, price))
+                prices.append(price)
+                items_list.insert(tk.END, f"{item} - {price:.2f}")
+
+        update_total()
+        update_textbox()
+        messagebox.showinfo("Loaded", "Shopping list loaded successfully!")
+    except Exception as e:
+        messagebox.showerror("Error", f"Failed to load file:\n{e}")
+
+# Main Window
+root = tk.Tk()
+root.title("Shopping List")
+root.geometry("450x600")
+
+items = []
+prices = []
+
+# Input fields
+tk.Label(root, text="Item:").pack()
+entry_item = tk.Entry(root)
+entry_item.pack()
+
+tk.Label(root, text="Price:").pack()
+entry_price = tk.Entry(root)
+entry_price.pack()
+
+# Buttons
+btn_add = tk.Button(root, text="Add Item", command=add_item)
+btn_add.pack(pady=5)
+
+btn_remove = tk.Button(root, text="Remove Selected Item", command=remove_item)
+btn_remove.pack(pady=5)
+
+btn_copy = tk.Button(root, text="Copy List", command=copy_to_clipboard)
+btn_copy.pack(pady=5)
+
+btn_save = tk.Button(root, text="Save List", command=save_list)
+btn_save.pack(pady=5)
+
+btn_load = tk.Button(root, text="Load List", command=load_list)
+btn_load.pack(pady=5)
+
+# Listbox to show items
+items_list = tk.Listbox(root, width=40, height=8)
+items_list.pack(pady=10)
+
+# Total label
+label_total = tk.Label(root, text="Total: 0.00", font=("Arial", 14, "bold"))
+label_total.pack(pady=10)
+
+# Text box to show full list
+text_box = tk.Text(root, height=10, width=40)
+text_box.pack(pady=10)
+
+root.mainloop()
